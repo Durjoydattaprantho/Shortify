@@ -166,7 +166,7 @@ class _OnboardingPage extends StatelessWidget {
   }
 }
 
-/// Exact illustration matching Page 2 of the design PDF.
+/// Onboarding hero card showcasing the official Shortify logo image.
 class _ShortenIllustration extends StatelessWidget {
   const _ShortenIllustration({required this.palette});
   final AppPalette palette;
@@ -174,83 +174,92 @@ class _ShortenIllustration extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 244,
+      width: 276,
       height: 214,
+      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 20),
       decoration: BoxDecoration(
         color: palette.isDark
-            ? AppColors.surfaceMutedDark
-            : const Color(0xFFF2F5FA),
+            ? const Color(0xFF17153B)
+            : const Color(0xFFF3F4FE),
         borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: palette.border),
+        border: Border.all(
+          color: palette.isDark
+              ? const Color(0xFF3D35C9).withValues(alpha: 0.45)
+              : const Color(0xFF3D35C9).withValues(alpha: 0.16),
+        ),
+        boxShadow: palette.isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: const Color(0xFF3D35C9).withValues(alpha: 0.08),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
+              ],
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Top long URL pill.
-          Container(
-            width: 170,
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(11),
-              border: Border.all(color: palette.border, width: 1.2),
-            ),
-            alignment: Alignment.centerLeft,
-            child: Container(
-              width: 98,
-              height: 6,
-              decoration: BoxDecoration(
-                color: palette.isDark
-                    ? const Color(0xFF475569)
-                    : const Color(0xFF94A3B8),
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
+          Image.asset(
+            palette.isDark
+                ? 'assets/brand/shortify_logo_dark.png'
+                : 'assets/brand/shortify_logo_light_transparent.png',
+            width: 224,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
+            semanticLabel: 'Shortify',
           ),
-          const SizedBox(height: 12),
-          // Down arrow badge.
+          const SizedBox(height: 18),
           Container(
-            width: 26,
-            height: 26,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: palette.primaryTint,
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.keyboard_arrow_down_rounded,
-              color: AppColors.primary,
-              size: 18,
-            ),
-          ),
-          const SizedBox(height: 12),
-          // Bottom shortened URL blue pill.
-          Container(
-            width: 138,
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(12),
+              color: palette.isDark
+                  ? Colors.white.withValues(alpha: 0.08)
+                  : Colors.white,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: palette.border),
             ),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Container(
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(3),
+                const Icon(
+                  Icons.bolt_rounded,
+                  size: 14,
+                  color: Color(0xFF3D35C9),
+                ),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    'Long URL',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: palette.textSecondary,
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                Container(
-                  width: 22,
-                  height: 22,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.78),
-                    borderRadius: BorderRadius.circular(5),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  child: Icon(
+                    Icons.arrow_forward_rounded,
+                    size: 13,
+                    color: palette.textSecondary,
+                  ),
+                ),
+                Flexible(
+                  child: Text(
+                    'Short Link',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Roboto',
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                      color: palette.textSecondary,
+                    ),
                   ),
                 ),
               ],
