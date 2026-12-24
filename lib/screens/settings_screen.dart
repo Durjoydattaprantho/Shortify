@@ -319,11 +319,7 @@ class SettingsScreen extends StatelessWidget {
                           padding: const EdgeInsets.all(14),
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.info_outline_rounded,
-                                size: 21,
-                                color: p.textSecondary,
-                              ),
+                              const ShortifyLogoIcon(size: 32, radius: 9),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(

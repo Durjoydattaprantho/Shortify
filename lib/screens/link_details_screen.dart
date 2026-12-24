@@ -128,7 +128,9 @@ class LinkDetailsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 10),
+                const ShortifyLogoIcon(size: 30, radius: 8),
+                const SizedBox(width: 9),
                 Text(
                   state.t('Link Details', 'লিংকের বিস্তারিত'),
                   style: TextStyle(

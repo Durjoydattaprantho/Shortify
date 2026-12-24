@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/short_link.dart';
@@ -34,114 +33,44 @@ void showShortifyToast(BuildContext context, String message) {
     );
 }
 
-/// Diagonal two-tone chain link mark matching the Splash screen icon.
-class SplashLinkMark extends StatelessWidget {
-  const SplashLinkMark({super.key, this.size = 44});
-  final double size;
+/// Horizontal Shortify brand lockup switching cleanly between light and dark logos.
+class ShortifyBrandLogo extends StatelessWidget {
+  const ShortifyBrandLogo({super.key, this.height = 36});
+  final double height;
 
   @override
   Widget build(BuildContext context) {
-    return CustomPaint(
-      size: Size.square(size),
-      painter: _SplashLinkMarkPainter(),
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(isDark ? 8 : 0),
+      child: Image.asset(
+        isDark
+            ? 'assets/brand/shortify_logo_dark.png'
+            : 'assets/brand/shortify_logo_light_transparent.png',
+        height: height,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ShortifyLogoIcon(size: height, radius: height * 0.27),
+            const SizedBox(width: 9),
+            Text(
+              'Shortify',
+              style: TextStyle(
+                fontSize: height * 0.5,
+                fontWeight: FontWeight.w800,
+                color: isDark ? Colors.white : AppColors.textPrimaryLight,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-class _SplashLinkMarkPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    canvas.save();
-    canvas.translate(w / 2, h / 2);
-    canvas.rotate(-math.pi / 5.2);
-
-    final stroke = w * 0.115;
-
-    final darkPaint = Paint()
-      ..color = const Color(0xFF0F172A)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-
-    final bluePaint = Paint()
-      ..color = AppColors.primary
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-
-    final leftRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(-w * 0.17, 0),
-        width: w * 0.44,
-        height: h * 0.25,
-      ),
-      Radius.circular(h * 0.13),
-    );
-
-    final rightRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: Offset(w * 0.17, 0),
-        width: w * 0.44,
-        height: h * 0.25,
-      ),
-      Radius.circular(h * 0.13),
-    );
-
-    canvas.drawRRect(leftRect, darkPaint);
-    canvas.drawRRect(rightRect, bluePaint);
-
-    // Subtle cutout overlap effect for interlocked appearance.
-    final gapPaint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke * 0.42
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(
-      Offset(-w * 0.05, -h * 0.13),
-      Offset(w * 0.05, -h * 0.13),
-      gapPaint,
-    );
-    canvas.drawLine(
-      Offset(-w * 0.05, h * 0.13),
-      Offset(w * 0.05, h * 0.13),
-      gapPaint,
-    );
-
-    // Re-stroke interlocking arcs cleanly.
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: Offset(-w * 0.075, 0),
-        width: w * 0.25,
-        height: h * 0.25,
-      ),
-      -math.pi / 2,
-      math.pi,
-      false,
-      darkPaint,
-    );
-    canvas.drawArc(
-      Rect.fromCenter(
-        center: Offset(w * 0.075, 0),
-        width: w * 0.25,
-        height: h * 0.25,
-      ),
-      math.pi / 2,
-      math.pi,
-      false,
-      bluePaint,
-    );
-
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Compact rounded blue square containing the white link icon.
+/// Official Shortify app icon asset used across headers, splash, and modals.
 class ShortifyLogoIcon extends StatelessWidget {
   const ShortifyLogoIcon({
     super.key,
@@ -154,18 +83,28 @@ class ShortifyLogoIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-      alignment: Alignment.center,
-      child: Icon(
-        Icons.link_rounded,
-        color: Colors.white,
-        size: size * 0.56,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(radius),
+      child: Image.asset(
+        'assets/brand/shortify_icon.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: const Color(0xFF3D35C9),
+            borderRadius: BorderRadius.circular(radius),
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.link_rounded,
+            color: Colors.white,
+            size: size * 0.56,
+          ),
+        ),
       ),
     );
   }
@@ -709,6 +648,8 @@ void showQrStudioSheet(BuildContext context, String shortUrl) {
                 ),
               ),
               const SizedBox(height: 18),
+              const ShortifyLogoIcon(size: 44, radius: 12),
+              const SizedBox(height: 10),
               Text(
                 'QR Studio',
                 style: TextStyle(

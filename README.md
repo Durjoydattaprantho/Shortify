@@ -1,11 +1,29 @@
-# Shortify — Smart URL Shortener (Flutter)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/shortify_logo_dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/brand/shortify_logo_light.png" />
+    <img alt="Shortify — Long links, made short." src="assets/brand/shortify_logo_light.png" width="460" />
+  </picture>
+</p>
+
+<h3 align="center">Smart URL Shortener built with Flutter</h3>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Dart-3.12-0175C2?logo=dart&logoColor=white" alt="Dart" />
+  <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web%20%7C%20Desktop-3D35C9" alt="Platform" />
+  <a href="https://durjoydattaprantho.github.io/Shortify/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-16A34A?logo=githubpages&logoColor=white" alt="Live Demo" /></a>
+</p>
 
 A clean, modern **Flutter** URL shortener app featuring universal URL detection, smart bracket unwrapping, a live 5-step shortening pipeline with real HTTP redirect verification, QR Code Studio, click analytics, Light/Dark themes, and English / বাংলা localization.
 
-![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
-![Dart](https://img.shields.io/badge/Dart-3.12-0175C2?logo=dart&logoColor=white)
-![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web%20%7C%20Desktop-1B5FF0)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-16A34A?logo=githubpages&logoColor=white)](https://durjoydattaprantho.github.io/Shortify/)
+---
+
+## Brand Identity
+
+| Light Logo | Dark Logo | App Icon |
+| :---: | :---: | :---: |
+| <img src="assets/brand/shortify_logo_light.png" alt="Shortify Light Logo" width="260" /> | <img src="assets/brand/shortify_logo_dark.png" alt="Shortify Dark Logo" width="260" /> | <img src="assets/brand/shortify_icon.png" alt="Shortify App Icon" width="84" /> |
 
 ---
 

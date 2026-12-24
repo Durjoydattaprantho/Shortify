@@ -44,17 +44,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               padding: const EdgeInsets.fromLTRB(20, 14, 16, 8),
               child: Row(
                 children: [
-                  const ShortifyLogoIcon(size: 36, radius: 10),
-                  const SizedBox(width: 10),
-                  Text(
-                    'Shortify',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: p.textPrimary,
-                      letterSpacing: -0.3,
-                    ),
-                  ),
+                  const ShortifyBrandLogo(height: 36),
                   const Spacer(),
                   TextButton(
                     onPressed: widget.onComplete,

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -41,7 +40,7 @@ class _SplashScreenState extends State<SplashScreen>
         widget.onFinished();
       },
       child: Scaffold(
-        backgroundColor: AppColors.primary,
+        backgroundColor: const Color(0xFF17153B),
         body: SafeArea(
           child: SizedBox(
             width: double.infinity,
@@ -49,27 +48,25 @@ class _SplashScreenState extends State<SplashScreen>
               children: [
                 const Spacer(flex: 5),
                 Container(
-                  width: 92,
-                  height: 92,
+                  width: 98,
+                  height: 98,
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(26),
+                    borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.14),
-                        blurRadius: 24,
-                        offset: const Offset(0, 10),
+                        color: const Color(0xFF3D35C9).withValues(alpha: 0.45),
+                        blurRadius: 34,
+                        offset: const Offset(0, 12),
                       ),
                     ],
                   ),
-                  alignment: Alignment.center,
-                  child: const SplashLinkMark(size: 50),
+                  child: const ShortifyLogoIcon(size: 98, radius: 24),
                 ),
-                const SizedBox(height: 18),
+                const SizedBox(height: 22),
                 const Text(
                   'Shortify',
                   style: TextStyle(
-                    fontSize: 32,
+                    fontSize: 34,
                     fontWeight: FontWeight.w800,
                     color: Colors.white,
                     letterSpacing: -0.6,
@@ -77,11 +74,11 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Short Links. Smart Analytics.',
+                  'Long links, made short.',
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: Colors.white.withValues(alpha: 0.80),
                   ),
                 ),
                 const Spacer(flex: 5),
@@ -91,10 +88,10 @@ class _SplashScreenState extends State<SplashScreen>
                     width: 30,
                     height: 30,
                     child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      value: 0.28,
-                      color: Colors.white,
-                      backgroundColor: Colors.white.withValues(alpha: 0.28),
+                      strokeWidth: 2.2,
+                      value: 0.30,
+                      color: const Color(0xFF4FF0D0),
+                      backgroundColor: Colors.white.withValues(alpha: 0.16),
                     ),
                   ),
                 ),
@@ -104,7 +101,7 @@ class _SplashScreenState extends State<SplashScreen>
                   style: TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.88),
+                    color: Colors.white.withValues(alpha: 0.72),
                   ),
                 ),
                 const SizedBox(height: 28),
