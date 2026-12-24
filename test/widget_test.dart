@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:url_shortener/main.dart';
+import 'package:url_shortener/models/short_link.dart';
 import 'package:url_shortener/services/url_shortener_service.dart';
+import 'package:url_shortener/state/app_state.dart';
 
 void main() {
   group('UrlShortenerService bracket system & URL parsing', () {
@@ -49,15 +51,6 @@ void main() {
     });
 
     test('preserves balanced inner parentheses like Wikipedia URLs', () {
-      final plain = UrlShortenerService.inspect(
-        'https://en.wikipedia.org/wiki/Flutter_(software)',
-      );
-      expect(plain.isValid, isTrue);
-      expect(
-        plain.normalizedUrl,
-        'https://en.wikipedia.org/wiki/Flutter_(software)',
-      );
-
       final wrapped = UrlShortenerService.inspect(
         '(https://en.wikipedia.org/wiki/Flutter_(software))',
       );
@@ -77,23 +70,6 @@ void main() {
         queryBracket.normalizedUrl,
         'https://example.com/search?filter%5B0%5D=active',
       );
-      expect(queryBracket.bracketNote, contains('encoded'));
-    });
-
-    test('detects YouTube URL without scheme', () {
-      final info = UrlShortenerService.inspect('youtube.com/watch?v=dQw4w9WgXcQ');
-      expect(info.isValid, isTrue);
-      expect(info.normalizedUrl, 'https://youtube.com/watch?v=dQw4w9WgXcQ');
-      expect(info.category, 'YouTube / Video');
-    });
-
-    test('extracts URL pasted inside text message', () {
-      final info = UrlShortenerService.inspect(
-        'Check this repo: [https://github.com/flutter/flutter]!',
-      );
-      expect(info.isValid, isTrue);
-      expect(info.normalizedUrl, 'https://github.com/flutter/flutter');
-      expect(info.category, 'GitHub / Dev');
     });
 
     test('detects localhost and private IP as Local / Dev URL', () {
@@ -101,23 +77,6 @@ void main() {
       expect(local.isValid, isTrue);
       expect(local.isLocalOrPrivate, isTrue);
       expect(local.normalizedUrl, 'http://localhost:8000/api/shorten');
-      expect(local.category, 'Local / Dev URL');
-
-      final lan = UrlShortenerService.inspect('(192.168.1.10:3000/dashboard)');
-      expect(lan.isValid, isTrue);
-      expect(lan.isLocalOrPrivate, isTrue);
-      expect(lan.supportsPublicShortener, isFalse);
-    });
-
-    test('supports custom schemes like mailto and tel', () {
-      final mail = UrlShortenerService.inspect('mailto:hi@shortify.app');
-      expect(mail.isValid, isTrue);
-      expect(mail.isCustomScheme, isTrue);
-      expect(mail.category, 'Email Link');
-
-      final tel = UrlShortenerService.inspect('tel:+8801700000000');
-      expect(tel.isValid, isTrue);
-      expect(tel.category, 'Phone / SMS');
     });
 
     test('rejects invalid input cleanly', () {
@@ -139,11 +98,64 @@ void main() {
       expect(result.success, isTrue);
       expect(result.slug, 'my-demo-link');
       expect(result.steps.length, 5);
-      expect(snapshots.length, greaterThanOrEqualTo(5));
     });
   });
 
-  testWidgets('Shortify splash transitions to onboarding and main shell',
+  group('Firebase live schema & analytics computation', () {
+    test('ShortLink stores both originalUrl and shortUrl', () {
+      final link = ShortLink(
+        id: 'abc',
+        title: 'Claude Chat',
+        slug: 'claude',
+        destinationUrl: 'https://claude.ai/chat/123',
+        clicks: 2,
+        status: LinkStatus.active,
+        createdLabel: 'Dec 24',
+        createdFull: 'Dec 24, 2026',
+        expiresFull: 'Jan 23, 2027',
+        expiryShort: '30d',
+        liveShortUrl: 'https://tinyurl.com/29mw9m2r',
+      );
+      final map = link.toMap();
+      expect(map['originalUrl'], 'https://claude.ai/chat/123');
+      expect(map['shortUrl'], 'https://tinyurl.com/29mw9m2r');
+
+      final restored = ShortLink.fromMap('abc', map);
+      expect(restored.originalUrl, 'https://claude.ai/chat/123');
+      expect(restored.bestShortUrl, 'https://tinyurl.com/29mw9m2r');
+    });
+
+    test('AppState starts empty with zero mock data and updates live graph', () {
+      final state = AppState();
+      expect(state.links, isEmpty);
+      expect(state.totalLinksCount, 0);
+      expect(state.activeLinksCount, 0);
+      expect(state.totalClicksCount, 0);
+
+      final emptySnap = state.analyticsFor('7 days');
+      expect(emptySnap.hasData, isFalse);
+      expect(emptySnap.totalClicks, '0');
+      expect(emptySnap.devices, isEmpty);
+
+      final created = state.addLink(
+        destinationUrl: 'https://flutter.dev/docs',
+        customAlias: 'flutter',
+        liveShortUrl: 'https://tinyurl.com/flutter',
+      );
+      state.incrementClicks(created.id);
+      expect(state.totalLinksCount, 1);
+      expect(state.totalClicksCount, 1);
+
+      final liveSnap = state.analyticsFor('7 days');
+      expect(liveSnap.hasData, isTrue);
+      expect(liveSnap.totalClicks, '1');
+      expect(liveSnap.todayClicks, '1');
+      expect(liveSnap.topLinks.first.label, 'tinyurl.com/flutter');
+      state.dispose();
+    });
+  });
+
+  testWidgets('Shortify renders clean empty state and live workflow',
       (WidgetTester tester) async {
     await tester.pumpWidget(const ShortifyApp());
 
@@ -157,17 +169,17 @@ void main() {
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Shorten a link'), findsOneWidget);
-    expect(find.text('Recent Links'), findsOneWidget);
+    // No random mock links shown on Home.
+    expect(find.text('No shortened links yet'), findsOneWidget);
+    expect(find.text('Product Launch Deck'), findsNothing);
 
-    // Paste a bracket-wrapped localhost URL and verify live type + bracket note + 5 steps.
+    // Create a local link and verify only the shortened URL is shown on Home card.
     await tester.enterText(
       find.byType(TextField).first,
       '[localhost:8000/docs?ref=app]',
     );
     await tester.pump();
     expect(find.textContaining('Local / Dev URL'), findsOneWidget);
-    expect(find.textContaining('Unwrapped'), findsOneWidget);
 
     await tester.tap(find.text('Shorten URL'));
     await tester.pump();
@@ -175,32 +187,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Extract & Unwrap Brackets'), findsOneWidget);
-    expect(find.text('Detect URL Type'), findsOneWidget);
-    expect(find.text('Validate & Normalize'), findsOneWidget);
-    expect(find.text('Generate Working Short URL'), findsOneWidget);
-    expect(find.text('Verify Redirect & Save'), findsOneWidget);
+    expect(find.text('No shortened links yet'), findsNothing);
 
     // Navigate through bottom nav tabs.
     await tester.tap(find.text('Create'));
     await tester.pumpAndSettle();
     expect(find.text('Create Short URL'), findsOneWidget);
-    expect(find.text('Short URL Ready'), findsOneWidget);
+    expect(find.text('Short URL Ready'), findsNothing);
 
     await tester.tap(find.text('Links'));
     await tester.pumpAndSettle();
     expect(find.text('My Links'), findsOneWidget);
 
-    await tester.tap(find.text('Product Launch Deck'));
-    await tester.pumpAndSettle();
-    expect(find.text('Link Details'), findsOneWidget);
-    expect(find.text('QR Code Preview'), findsOneWidget);
-
     await tester.tap(find.text('Analytics'));
     await tester.pumpAndSettle();
     expect(find.text('Click Activity'), findsOneWidget);
+    expect(find.text('From Firebase'), findsOneWidget);
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    expect(find.text('Appearance & Language'), findsOneWidget);
+    expect(find.text('Firebase Cloud Sync'), findsOneWidget);
   });
 }

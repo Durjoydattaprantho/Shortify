@@ -1,0 +1,31 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /links/{linkId} {
+      allow read: if true;
+      allow create, update: if request.resource.data.slug is string
+                            && (request.resource.data.originalUrl is string
+                                || request.resource.data.destinationUrl is string)
+                            && request.resource.data.shortUrl is string
+                            && request.resource.data.clicks is int;
+      allow delete: if true;
+    }
+
+    match /click_events/{eventId} {
+      allow read: if true;
+      allow create: if request.resource.data.linkId is string
+                    && request.resource.data.shortUrl is string
+                    && request.resource.data.timestampMs is int;
+      allow delete: if true;
+    }
+
+    match /settings/{docId} {
+      allow read, write: if docId == 'app_preferences';
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

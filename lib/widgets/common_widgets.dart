@@ -332,18 +332,16 @@ class LinkCard extends StatelessWidget {
               StatusBadge(isActive: link.isActive),
             ],
           ),
-          const SizedBox(height: 3),
+          const SizedBox(height: 5),
           Row(
             children: [
               Flexible(
                 child: Text(
-                  link.hasLiveUrl
-                      ? link.liveShortUrl!.replaceFirst(RegExp(r'^https?://'), '')
-                      : link.shortUrl,
+                  link.displayShortUrl,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: 13.5,
                     fontWeight: FontWeight.w600,
                     color: AppColors.primary,
                   ),
@@ -371,16 +369,6 @@ class LinkCard extends StatelessWidget {
                 ),
               ],
             ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            link.destinationUrl,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12.5,
-              color: p.textSecondary,
-            ),
           ),
           const SizedBox(height: 12),
           Row(

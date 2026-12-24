@@ -372,12 +372,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   const SizedBox(height: 14),
                   // Quick QR Generator Banner
                   AppCard(
-                    onTap: () => showQrStudioSheet(
-                      context,
-                      recent.isNotEmpty
-                          ? recent.first.bestShortUrl
-                          : 'shrt.fy/launch-q4',
-                    ),
+                    onTap: () {
+                      if (recent.isNotEmpty) {
+                        showQrStudioSheet(context, recent.first.bestShortUrl);
+                      } else {
+                        showShortifyToast(
+                          context,
+                          state.t(
+                            'Shorten a link first to generate a QR code',
+                            'কিউআর কোড তৈরি করতে আগে একটি লিংক শর্ট করুন',
+                          ),
+                        );
+                      }
+                    },
                     padding: const EdgeInsets.symmetric(
                       horizontal: 14,
                       vertical: 14,
@@ -467,14 +474,54 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  // Recent Link cards
-                  for (int i = 0; i < recent.length; i++) ...[
-                    LinkCard(
-                      link: recent[i],
-                      onTap: () => state.openLinkDetails(recent[i]),
-                    ),
-                    if (i != recent.length - 1) const SizedBox(height: 12),
-                  ],
+                  // Recent Link cards (live from Firebase)
+                  if (recent.isEmpty)
+                    AppCard(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.link_rounded,
+                              size: 34,
+                              color: p.textMuted,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              state.t(
+                                'No shortened links yet',
+                                'এখনো কোনো শর্ট লিংক নেই',
+                              ),
+                              style: TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.textPrimary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              state.t(
+                                'Paste any URL above to create and sync your first link in Firebase.',
+                                'ফায়ারবেসে সংরক্ষণ করতে উপরে যেকোনো ইউআরএল পেস্ট করুন।',
+                              ),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: p.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else
+                    for (int i = 0; i < recent.length; i++) ...[
+                      LinkCard(
+                        link: recent[i],
+                        onTap: () => state.openLinkDetails(recent[i]),
+                      ),
+                      if (i != recent.length - 1) const SizedBox(height: 12),
+                    ],
                 ],
               ),
             ),

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import '../services/url_shortener_service.dart';
 
 enum LinkStatus { active, expired }
@@ -18,11 +19,13 @@ class ShortLink {
     this.liveShortUrl,
     this.providerName,
     this.processSteps = const [],
+    this.createdAtMs = 0,
   });
 
   final String id;
   final String title;
   final String slug;
+  /// Full original URL stored in Firebase (`originalUrl` & `destinationUrl`).
   final String destinationUrl;
   final int clicks;
   final LinkStatus status;
@@ -31,16 +34,23 @@ class ShortLink {
   final String expiresFull;
   final String expiryShort;
   final String urlType;
+  /// Real shortened URL returned by provider (saved in Firebase as `shortUrl`).
   final String? liveShortUrl;
   final String? providerName;
   final List<ShortenStep> processSteps;
+  final int createdAtMs;
 
+  String get originalUrl => destinationUrl;
   String get shortUrl => 'shrt.fy/$slug';
   bool get isActive => status == LinkStatus.active;
   bool get hasLiveUrl => liveShortUrl != null && liveShortUrl!.isNotEmpty;
 
-  /// Copyable/openable URL: prefers real public short URL when available.
+  /// Canonical shortened URL stored in Firebase and shown inside the app.
   String get bestShortUrl => hasLiveUrl ? liveShortUrl! : 'https://$shortUrl';
+
+  /// Clean display string for the shortened URL without verbose scheme prefix.
+  String get displayShortUrl =>
+      bestShortUrl.replaceFirst(RegExp(r'^https?://'), '');
 
   ShortLink copyWith({
     String? title,
@@ -56,6 +66,7 @@ class ShortLink {
     String? liveShortUrl,
     String? providerName,
     List<ShortenStep>? processSteps,
+    int? createdAtMs,
   }) {
     return ShortLink(
       id: id,
@@ -72,6 +83,71 @@ class ShortLink {
       liveShortUrl: liveShortUrl ?? this.liveShortUrl,
       providerName: providerName ?? this.providerName,
       processSteps: processSteps ?? this.processSteps,
+      createdAtMs: createdAtMs ?? this.createdAtMs,
+    );
+  }
+
+  Map<String, dynamic> toMap({int? createdAtMsOverride}) => {
+        'id': id,
+        'title': title,
+        'slug': slug,
+        'originalUrl': destinationUrl,
+        'destinationUrl': destinationUrl,
+        'shortUrl': bestShortUrl,
+        'liveShortUrl': liveShortUrl,
+        'clicks': clicks,
+        'status': status.name,
+        'createdLabel': createdLabel,
+        'createdFull': createdFull,
+        'expiresFull': expiresFull,
+        'expiryShort': expiryShort,
+        'urlType': urlType,
+        'providerName': providerName,
+        'processSteps': processSteps.map((s) => s.toMap()).toList(),
+        'createdAtMs': createdAtMsOverride ??
+            (createdAtMs > 0
+                ? createdAtMs
+                : DateTime.now().millisecondsSinceEpoch),
+      };
+
+  factory ShortLink.fromMap(String docId, Map<String, dynamic> map) {
+    final rawSteps = map['processSteps'];
+    final parsedSteps = rawSteps is List
+        ? rawSteps
+            .whereType<Map>()
+            .map((e) => ShortenStep.fromMap(Map<String, dynamic>.from(e)))
+            .toList()
+        : const <ShortenStep>[];
+
+    final statusStr = map['status'] as String? ?? 'active';
+    final fullUrl = (map['originalUrl'] as String?) ??
+        (map['destinationUrl'] as String?) ??
+        '';
+    final rawShort =
+        (map['liveShortUrl'] as String?) ?? (map['shortUrl'] as String?);
+    final slug = map['slug'] as String? ?? docId;
+    final cleanLive = (rawShort != null &&
+            rawShort.isNotEmpty &&
+            !rawShort.contains('shrt.fy/'))
+        ? rawShort
+        : null;
+
+    return ShortLink(
+      id: docId,
+      title: map['title'] as String? ?? 'Shortened Link',
+      slug: slug,
+      destinationUrl: fullUrl,
+      clicks: (map['clicks'] as num?)?.toInt() ?? 0,
+      status: statusStr == 'expired' ? LinkStatus.expired : LinkStatus.active,
+      createdLabel: map['createdLabel'] as String? ?? '',
+      createdFull: map['createdFull'] as String? ?? '',
+      expiresFull: map['expiresFull'] as String? ?? 'Never',
+      expiryShort: map['expiryShort'] as String? ?? '30d',
+      urlType: map['urlType'] as String? ?? 'Web URL',
+      liveShortUrl: cleanLive,
+      providerName: map['providerName'] as String?,
+      processSteps: parsedSteps,
+      createdAtMs: (map['createdAtMs'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -88,6 +164,72 @@ class ShortLink {
   }
 }
 
+/// Real click event persisted to Firebase `click_events` for live graphs & analytics.
+class ClickEvent {
+  const ClickEvent({
+    required this.id,
+    required this.linkId,
+    required this.shortUrl,
+    required this.originalUrl,
+    required this.timestampMs,
+    required this.dayKey,
+    required this.device,
+    required this.source,
+    this.urlType = 'Web URL',
+  });
+
+  final String id;
+  final String linkId;
+  final String shortUrl;
+  final String originalUrl;
+  final int timestampMs;
+  final String dayKey;
+  final String device;
+  final String source;
+  final String urlType;
+
+  Map<String, dynamic> toMap() => {
+        'linkId': linkId,
+        'shortUrl': shortUrl,
+        'originalUrl': originalUrl,
+        'timestampMs': timestampMs,
+        'dayKey': dayKey,
+        'device': device,
+        'source': source,
+        'urlType': urlType,
+      };
+
+  factory ClickEvent.fromMap(String docId, Map<String, dynamic> map) {
+    final ts = (map['timestampMs'] as num?)?.toInt() ?? 0;
+    final dt = DateTime.fromMillisecondsSinceEpoch(ts);
+    return ClickEvent(
+      id: docId,
+      linkId: map['linkId'] as String? ?? '',
+      shortUrl: map['shortUrl'] as String? ?? '',
+      originalUrl: map['originalUrl'] as String? ?? '',
+      timestampMs: ts,
+      dayKey: (map['dayKey'] as String?) ?? formatDayKey(dt),
+      device: map['device'] as String? ?? 'Desktop',
+      source: map['source'] as String? ?? 'Direct',
+      urlType: map['urlType'] as String? ?? 'Web URL',
+    );
+  }
+
+  static String formatDayKey(DateTime dt) {
+    final m = dt.month.toString().padLeft(2, '0');
+    final d = dt.day.toString().padLeft(2, '0');
+    return '${dt.year}-$m-$d';
+  }
+
+  static String detectDevice() {
+    if (kIsWeb) return 'Desktop';
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.android || TargetPlatform.iOS => 'Mobile',
+      _ => 'Desktop',
+    };
+  }
+}
+
 class BreakdownItem {
   const BreakdownItem({required this.label, required this.percent});
   final String label;
@@ -97,191 +239,181 @@ class BreakdownItem {
 class AnalyticsSnapshot {
   const AnalyticsSnapshot({
     required this.totalClicks,
-    required this.totalClicksDelta,
-    required this.uniqueVisitors,
-    required this.uniqueVisitorsDelta,
+    required this.totalClicksBadge,
+    required this.uniqueLinksClicked,
+    required this.activeLinks,
     required this.todayClicks,
     required this.avgDailyClicks,
     required this.series,
     required this.xLabels,
     required this.highlightIndex,
+    required this.rawCounts,
     required this.devices,
-    required this.countries,
-    required this.referrers,
+    required this.urlTypes,
+    required this.topLinks,
+    required this.hasData,
   });
 
   final String totalClicks;
-  final String totalClicksDelta;
-  final String uniqueVisitors;
-  final String uniqueVisitorsDelta;
+  final String totalClicksBadge;
+  final String uniqueLinksClicked;
+  final String activeLinks;
   final String todayClicks;
   final String avgDailyClicks;
   final List<double> series;
   final List<String> xLabels;
   final int highlightIndex;
+  final List<int> rawCounts;
   final List<BreakdownItem> devices;
-  final List<BreakdownItem> countries;
-  final List<BreakdownItem> referrers;
+  final List<BreakdownItem> urlTypes;
+  final List<BreakdownItem> topLinks;
+  final bool hasData;
+
+  /// Builds real analytics and activity graph series directly from Firebase
+  /// `links` and `click_events` — zero hardcoded/mock numbers.
+  static AnalyticsSnapshot fromLiveData({
+    required String range,
+    required List<ShortLink> links,
+    required List<ClickEvent> events,
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final todayKey = ClickEvent.formatDayKey(current);
+
+    final int? windowDays = switch (range) {
+      '7 days' => 7,
+      '30 days' => 30,
+      '90 days' => 90,
+      _ => null,
+    };
+
+    final cutoffMs = windowDays != null
+        ? DateTime(current.year, current.month, current.day)
+            .subtract(Duration(days: windowDays - 1))
+            .millisecondsSinceEpoch
+        : 0;
+
+    final filtered = events
+        .where((e) => e.timestampMs >= cutoffMs)
+        .toList();
+
+    final todayCount = events.where((e) => e.dayKey == todayKey).length;
+    final activeCount = links.where((l) => l.isActive).length;
+    final uniqueLinks = filtered.map((e) => e.linkId).where((id) => id.isNotEmpty).toSet().length;
+    final totalInRange = filtered.length;
+
+    // Build real bucketed click activity series.
+    final xLabels = <String>[];
+    final counts = <int>[];
+    const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const months = [
+      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+    ];
+
+    if (range == '7 days') {
+      for (int i = 6; i >= 0; i--) {
+        final day = DateTime(current.year, current.month, current.day)
+            .subtract(Duration(days: i));
+        final key = ClickEvent.formatDayKey(day);
+        xLabels.add(weekdays[day.weekday - 1]);
+        counts.add(filtered.where((e) => e.dayKey == key).length);
+      }
+    } else if (range == '30 days') {
+      for (int b = 5; b >= 0; b--) {
+        final end = DateTime(current.year, current.month, current.day)
+            .subtract(Duration(days: b * 5));
+        final start = end.subtract(const Duration(days: 4));
+        final startMs = start.millisecondsSinceEpoch;
+        final endMs = end.add(const Duration(days: 1)).millisecondsSinceEpoch;
+        xLabels.add('${end.day} ${months[end.month - 1]}');
+        counts.add(
+          filtered.where((e) => e.timestampMs >= startMs && e.timestampMs < endMs).length,
+        );
+      }
+    } else if (range == '90 days') {
+      for (int b = 5; b >= 0; b--) {
+        final end = DateTime(current.year, current.month, current.day)
+            .subtract(Duration(days: b * 15));
+        final start = end.subtract(const Duration(days: 14));
+        final startMs = start.millisecondsSinceEpoch;
+        final endMs = end.add(const Duration(days: 1)).millisecondsSinceEpoch;
+        xLabels.add('${end.day} ${months[end.month - 1]}');
+        counts.add(
+          filtered.where((e) => e.timestampMs >= startMs && e.timestampMs < endMs).length,
+        );
+      }
+    } else {
+      // All Time: last 6 calendar months from real events.
+      for (int b = 5; b >= 0; b--) {
+        final mDate = DateTime(current.year, current.month - b, 1);
+        final nextM = DateTime(mDate.year, mDate.month + 1, 1);
+        xLabels.add(months[mDate.month - 1]);
+        counts.add(
+          events
+              .where((e) =>
+                  e.timestampMs >= mDate.millisecondsSinceEpoch &&
+                  e.timestampMs < nextM.millisecondsSinceEpoch)
+              .length,
+        );
+      }
+    }
+
+    final maxCount = counts.fold<int>(0, (m, c) => c > m ? c : m);
+    final series = maxCount == 0
+        ? List<double>.filled(counts.length, 0.0)
+        : counts.map((c) => (c / maxCount).clamp(0.0, 1.0)).toList();
+
+    int peakIdx = counts.length - 1;
+    if (maxCount > 0) {
+      peakIdx = counts.indexOf(maxCount);
+    }
+
+    final divisor = windowDays ?? 30;
+    final avg = totalInRange == 0 ? 0 : (totalInRange / divisor).round();
+
+    List<BreakdownItem> toPercentList(Map<String, int> map, int total) {
+      if (map.isEmpty || total == 0) return const [];
+      final sorted = map.entries.toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
+      return sorted
+          .take(3)
+          .map(
+            (e) => BreakdownItem(
+              label: e.key,
+              percent: ((e.value / total) * 100).round(),
+            ),
+          )
+          .toList();
+    }
+
+    final deviceMap = <String, int>{};
+    final typeMap = <String, int>{};
+    final linkMap = <String, int>{};
+    for (final e in filtered) {
+      deviceMap[e.device] = (deviceMap[e.device] ?? 0) + 1;
+      typeMap[e.urlType] = (typeMap[e.urlType] ?? 0) + 1;
+      final label = e.shortUrl.replaceFirst(RegExp(r'^https?://'), '');
+      if (label.isNotEmpty) {
+        linkMap[label] = (linkMap[label] ?? 0) + 1;
+      }
+    }
+
+    return AnalyticsSnapshot(
+      totalClicks: ShortLink.formatCount(totalInRange),
+      totalClicksBadge: totalInRange > 0 ? 'Live' : '0',
+      uniqueLinksClicked: ShortLink.formatCount(uniqueLinks),
+      activeLinks: ShortLink.formatCount(activeCount),
+      todayClicks: ShortLink.formatCount(todayCount),
+      avgDailyClicks: ShortLink.formatCount(avg),
+      series: series,
+      xLabels: xLabels,
+      highlightIndex: peakIdx,
+      rawCounts: counts,
+      devices: toPercentList(deviceMap, totalInRange),
+      urlTypes: toPercentList(typeMap, totalInRange),
+      topLinks: toPercentList(linkMap, totalInRange),
+      hasData: totalInRange > 0,
+    );
+  }
 }
-
-const List<ShortLink> kInitialLinks = [
-  ShortLink(
-    id: '1',
-    title: 'Product Launch Deck',
-    slug: 'launch-q4',
-    destinationUrl: 'https://docs.shortify.app/presentations/q4-roadmap-final',
-    clicks: 1428,
-    status: LinkStatus.active,
-    createdLabel: 'Dec 12',
-    createdFull: 'Dec 12, 2026',
-    expiresFull: 'Jan 31, 2027',
-    expiryShort: '38d',
-    urlType: 'Docs / Drive',
-  ),
-  ShortLink(
-    id: '2',
-    title: 'Portfolio Case Study',
-    slug: 'ux-2026',
-    destinationUrl: 'https://arifrahman.design/work/fintech-mobile-redesign',
-    clicks: 842,
-    status: LinkStatus.active,
-    createdLabel: 'Dec 08',
-    createdFull: 'Dec 08, 2026',
-    expiresFull: 'Mar 08, 2027',
-    expiryShort: '74d',
-    urlType: 'Web URL',
-  ),
-  ShortLink(
-    id: '3',
-    title: 'Flutter API Docs',
-    slug: 'api-v2',
-    destinationUrl: 'https://api.shortify.app/v2/reference/endpoints',
-    clicks: 619,
-    status: LinkStatus.active,
-    createdLabel: 'Dec 03',
-    createdFull: 'Dec 03, 2026',
-    expiresFull: 'Jun 03, 2027',
-    expiryShort: '161d',
-    urlType: 'GitHub / Dev',
-  ),
-  ShortLink(
-    id: '4',
-    title: 'Winter Promo Flyer',
-    slug: 'dec-sale',
-    destinationUrl: 'https://store.shortify.app/campaigns/winter-essentials',
-    clicks: 315,
-    status: LinkStatus.expired,
-    createdLabel: 'Nov 29',
-    createdFull: 'Nov 29, 2026',
-    expiresFull: 'Dec 19, 2026',
-    expiryShort: 'Expired',
-    urlType: 'Shopping',
-  ),
-];
-
-const Map<String, AnalyticsSnapshot> kAnalyticsByRange = {
-  '7 days': AnalyticsSnapshot(
-    totalClicks: '3,842',
-    totalClicksDelta: '+14.2%',
-    uniqueVisitors: '2,914',
-    uniqueVisitorsDelta: '+9.8%',
-    todayClicks: '418',
-    avgDailyClicks: '549',
-    series: [0.22, 0.36, 0.29, 0.62, 0.54, 0.84, 0.74],
-    xLabels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-    highlightIndex: 5,
-    devices: [
-      BreakdownItem(label: 'Mobile', percent: 68),
-      BreakdownItem(label: 'Desktop', percent: 27),
-      BreakdownItem(label: 'Tablet', percent: 5),
-    ],
-    countries: [
-      BreakdownItem(label: 'USA', percent: 42),
-      BreakdownItem(label: 'Bangladesh', percent: 24),
-      BreakdownItem(label: 'UK', percent: 16),
-    ],
-    referrers: [
-      BreakdownItem(label: 'Direct', percent: 46),
-      BreakdownItem(label: 'LinkedIn', percent: 28),
-      BreakdownItem(label: 'GitHub', percent: 16),
-    ],
-  ),
-  '30 days': AnalyticsSnapshot(
-    totalClicks: '12,480',
-    totalClicksDelta: '+22.6%',
-    uniqueVisitors: '9,106',
-    uniqueVisitorsDelta: '+18.4%',
-    todayClicks: '418',
-    avgDailyClicks: '416',
-    series: [0.30, 0.44, 0.52, 0.48, 0.71, 0.65, 0.89],
-    xLabels: ['W1', 'W2', 'W3', 'W4', 'W5', 'W6', 'Now'],
-    highlightIndex: 6,
-    devices: [
-      BreakdownItem(label: 'Mobile', percent: 64),
-      BreakdownItem(label: 'Desktop', percent: 30),
-      BreakdownItem(label: 'Tablet', percent: 6),
-    ],
-    countries: [
-      BreakdownItem(label: 'USA', percent: 39),
-      BreakdownItem(label: 'Bangladesh', percent: 27),
-      BreakdownItem(label: 'UK', percent: 18),
-    ],
-    referrers: [
-      BreakdownItem(label: 'Direct', percent: 42),
-      BreakdownItem(label: 'LinkedIn', percent: 31),
-      BreakdownItem(label: 'GitHub', percent: 19),
-    ],
-  ),
-  '90 days': AnalyticsSnapshot(
-    totalClicks: '34,910',
-    totalClicksDelta: '+31.0%',
-    uniqueVisitors: '24,820',
-    uniqueVisitorsDelta: '+25.1%',
-    todayClicks: '418',
-    avgDailyClicks: '388',
-    series: [0.18, 0.35, 0.49, 0.68, 0.60, 0.80, 0.76],
-    xLabels: ['Oct', 'Mid', 'Nov', 'Mid', 'Dec', 'Mid', 'Now'],
-    highlightIndex: 5,
-    devices: [
-      BreakdownItem(label: 'Mobile', percent: 62),
-      BreakdownItem(label: 'Desktop', percent: 32),
-      BreakdownItem(label: 'Tablet', percent: 6),
-    ],
-    countries: [
-      BreakdownItem(label: 'USA', percent: 37),
-      BreakdownItem(label: 'Bangladesh', percent: 29),
-      BreakdownItem(label: 'UK', percent: 15),
-    ],
-    referrers: [
-      BreakdownItem(label: 'Direct', percent: 40),
-      BreakdownItem(label: 'LinkedIn', percent: 33),
-      BreakdownItem(label: 'GitHub', percent: 17),
-    ],
-  ),
-  'All Time': AnalyticsSnapshot(
-    totalClicks: '89,420',
-    totalClicksDelta: '+48.5%',
-    uniqueVisitors: '61,390',
-    uniqueVisitorsDelta: '+41.2%',
-    todayClicks: '418',
-    avgDailyClicks: '492',
-    series: [0.12, 0.28, 0.42, 0.56, 0.74, 0.88, 0.92],
-    xLabels: ['Q1', 'Q2', 'Q3', 'Q4', '25', '26', 'Now'],
-    highlightIndex: 6,
-    devices: [
-      BreakdownItem(label: 'Mobile', percent: 66),
-      BreakdownItem(label: 'Desktop', percent: 28),
-      BreakdownItem(label: 'Tablet', percent: 6),
-    ],
-    countries: [
-      BreakdownItem(label: 'USA', percent: 41),
-      BreakdownItem(label: 'Bangladesh', percent: 25),
-      BreakdownItem(label: 'UK', percent: 17),
-    ],
-    referrers: [
-      BreakdownItem(label: 'Direct', percent: 44),
-      BreakdownItem(label: 'LinkedIn', percent: 29),
-      BreakdownItem(label: 'GitHub', percent: 18),
-    ],
-  ),
-};

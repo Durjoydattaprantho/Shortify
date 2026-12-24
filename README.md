@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white" alt="Flutter" />
   <img src="https://img.shields.io/badge/Dart-3.12-0175C2?logo=dart&logoColor=white" alt="Dart" />
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web%20%7C%20Desktop-3D35C9" alt="Platform" />
-  <a href="https://durjoydattaprantho.github.io/Shortify/"><img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-16A34A?logo=githubpages&logoColor=white" alt="Live Demo" /></a>
+  <a href="https://shortify-url-shortener.web.app"><img src="https://img.shields.io/badge/Live%20Demo-Firebase%20Hosting-16A34A?logo=firebase&logoColor=white" alt="Live Demo" /></a>
 </p>
 
 A clean, modern **Flutter** URL shortener app featuring universal URL detection, smart bracket unwrapping, a live 5-step shortening pipeline with real HTTP redirect verification, QR Code Studio, click analytics, Light/Dark themes, and English / বাংলা localization.
@@ -29,10 +29,10 @@ A clean, modern **Flutter** URL shortener app featuring universal URL detection,
 
 ## Live Demo
 
-**[Open Shortify Web Demo](https://durjoydattaprantho.github.io/Shortify/)**
+**[Open Shortify Live Web App (Firebase Hosting)](https://shortify-url-shortener.web.app)**
 
-> Auto-deployed on every push to `main` via [`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml).
-> To activate the live URL on GitHub: open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
+> Powered by **Firebase Cloud Firestore** (`shortify-url-shortener`, region `asia-south1`) for real-time link sync, atomic click counters, and live theme/language preferences.
+> Also includes a GitHub Pages workflow at [`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml).
 
 ---
 

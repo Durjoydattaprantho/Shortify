@@ -20,7 +20,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final p = AppPalette.of(context);
-    final data = kAnalyticsByRange[_selectedRange]!;
+    final data = state.analyticsFor(_selectedRange);
 
     return SafeArea(
       bottom: false,
@@ -36,14 +36,54 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const SizedBox(height: 4),
-                  Text(
-                    state.t('Analytics', 'অ্যানালিটিক্স'),
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: p.textPrimary,
-                      letterSpacing: -0.4,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        state.t('Analytics', 'অ্যানালিটিক্স'),
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: p.textPrimary,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: state.isCloudConnected
+                              ? p.activeBg
+                              : p.surfaceMuted,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.cloud_done_outlined,
+                              size: 13,
+                              color: state.isCloudConnected
+                                  ? p.activeText
+                                  : p.textSecondary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              state.isCloudConnected ? 'Firebase Live' : 'Local',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: state.isCloudConnected
+                                    ? p.activeText
+                                    : p.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   // Timeframe selector pills
@@ -90,24 +130,26 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // 2x2 KPI Cards
+                  // 2x2 Real KPI Cards from Firebase
                   Row(
                     children: [
                       Expanded(
                         child: _MetricTile(
                           label: 'Total Clicks',
                           value: data.totalClicks,
-                          badge: data.totalClicksDelta,
-                          badgeColor: p.activeText,
+                          badge: data.totalClicksBadge,
+                          badgeColor: data.hasData
+                              ? p.activeText
+                              : p.textSecondary,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: _MetricTile(
-                          label: 'Unique Visitors',
-                          value: data.uniqueVisitors,
-                          badge: data.uniqueVisitorsDelta,
-                          badgeColor: p.activeText,
+                          label: 'Active Links',
+                          value: data.activeLinks,
+                          badge: '${state.totalLinksCount} total',
+                          badgeColor: p.textSecondary,
                         ),
                       ),
                     ],
@@ -119,8 +161,10 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                         child: _MetricTile(
                           label: "Today's Clicks",
                           value: data.todayClicks,
-                          badge: 'Live',
-                          badgeColor: AppColors.primary,
+                          badge: data.todayClicks == '0' ? 'Waiting' : 'Live',
+                          badgeColor: data.todayClicks == '0'
+                              ? p.textSecondary
+                              : AppColors.primary,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -135,10 +179,11 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     ],
                   ),
                   const SizedBox(height: 14),
-                  // Click Activity Chart Card
+                  // Live Click Activity Chart fetched directly from Firebase `click_events`
                   AppCard(
                     padding: const EdgeInsets.all(16),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
@@ -152,7 +197,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                             ),
                             const Spacer(),
                             Text(
-                              'Daily trend',
+                              'From Firebase',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: p.textSecondary,
@@ -166,11 +211,22 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           labels: data.xLabels,
                           highlightIndex: data.highlightIndex,
                         ),
+                        if (!data.hasData) ...[
+                          const SizedBox(height: 10),
+                          Text(
+                            'No click events recorded in this period yet. Shorten a URL and tap "Test Redirect" or "Open Link" to log live Firebase activity.',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: p.textSecondary,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // Device Breakdown Card
+                  // Device Breakdown Card (real events only)
                   AppCard(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -185,40 +241,49 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                           ),
                         ),
                         const SizedBox(height: 14),
-                        for (int i = 0; i < data.devices.length; i++) ...[
-                          _DeviceProgressRow(
-                            label: data.devices[i].label,
-                            percent: data.devices[i].percent,
-                            barColor: i == 0
-                                ? AppColors.primary
-                                : i == 1
-                                    ? (p.isDark
-                                        ? const Color(0xFFE2E8F0)
-                                        : const Color(0xFF0F172A))
-                                    : const Color(0xFF64748B),
-                          ),
-                          if (i != data.devices.length - 1)
-                            const SizedBox(height: 13),
-                        ],
+                        if (data.devices.isEmpty)
+                          Text(
+                            'No device data yet.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: p.textSecondary,
+                            ),
+                          )
+                        else
+                          for (int i = 0; i < data.devices.length; i++) ...[
+                            _DeviceProgressRow(
+                              label: data.devices[i].label,
+                              percent: data.devices[i].percent,
+                              barColor: i == 0
+                                  ? AppColors.primary
+                                  : i == 1
+                                      ? (p.isDark
+                                          ? const Color(0xFFE2E8F0)
+                                          : const Color(0xFF0F172A))
+                                      : const Color(0xFF64748B),
+                            ),
+                            if (i != data.devices.length - 1)
+                              const SizedBox(height: 13),
+                          ],
                       ],
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // Countries & Referrers row
+                  // Real URL Types & Top Short Links row
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Expanded(
                         child: _BreakdownCard(
-                          title: 'Countries',
-                          items: data.countries,
+                          title: 'URL Types',
+                          items: data.urlTypes,
                         ),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: _BreakdownCard(
-                          title: 'Referrers',
-                          items: data.referrers,
+                          title: 'Top Links',
+                          items: data.topLinks,
                         ),
                       ),
                     ],
@@ -286,7 +351,7 @@ class _MetricTile extends StatelessWidget {
               Text(
                 badge,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   color: badgeColor,
                 ),
@@ -391,33 +456,42 @@ class _BreakdownCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          for (int i = 0; i < items.length; i++) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    items[i].label,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: p.textSecondary,
-                      fontWeight: FontWeight.w500,
+          if (items.isEmpty)
+            Text(
+              'No data yet',
+              style: TextStyle(
+                fontSize: 12.5,
+                color: p.textSecondary,
+              ),
+            )
+          else
+            for (int i = 0; i < items.length; i++) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      items[i].label,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: p.textSecondary,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  '${items[i].percent}%',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: p.textPrimary,
+                  const SizedBox(width: 6),
+                  Text(
+                    '${items[i].percent}%',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: p.textPrimary,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            if (i != items.length - 1) const SizedBox(height: 9),
-          ],
+                ],
+              ),
+              if (i != items.length - 1) const SizedBox(height: 9),
+            ],
         ],
       ),
     );

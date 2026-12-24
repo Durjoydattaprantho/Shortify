@@ -34,6 +34,29 @@ class ShortenStep {
       badge: badge ?? this.badge,
     );
   }
+
+  Map<String, dynamic> toMap() => {
+        'index': index,
+        'title': title,
+        'status': status.name,
+        'detail': detail,
+        if (badge != null) 'badge': badge,
+      };
+
+  factory ShortenStep.fromMap(Map<String, dynamic> map) {
+    final statusName = map['status'] as String? ?? 'done';
+    final status = ShortenStepStatus.values.firstWhere(
+      (s) => s.name == statusName,
+      orElse: () => ShortenStepStatus.done,
+    );
+    return ShortenStep(
+      index: (map['index'] as num?)?.toInt() ?? 0,
+      title: map['title'] as String? ?? '',
+      status: status,
+      detail: map['detail'] as String? ?? '',
+      badge: map['badge'] as String?,
+    );
+  }
 }
 
 class UrlInspection {

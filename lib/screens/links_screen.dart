@@ -238,7 +238,9 @@ class _LinksScreenState extends State<LinksScreen> {
                             ),
                             const SizedBox(height: 8),
                             Text(
-                              'No links match your filter',
+                              state.links.isEmpty
+                                  ? 'No shortened links yet'
+                                  : 'No links match your filter',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,

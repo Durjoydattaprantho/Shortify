@@ -1,20 +1,38 @@
+import 'dart:async';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'firebase_options.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'screens/splash_screen.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 
-void main() {
-  runApp(const ShortifyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  bool firebaseReady = false;
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    firebaseReady = true;
+  } catch (_) {
+    // Gracefully stay in local mode if Firebase is unavailable on this platform.
+  }
+  runApp(ShortifyApp(enableFirebase: firebaseReady));
 }
 
 enum _AppStage { splash, onboarding, main }
 
 class ShortifyApp extends StatefulWidget {
-  const ShortifyApp({super.key, this.skipSplash = false});
+  const ShortifyApp({
+    super.key,
+    this.skipSplash = false,
+    this.enableFirebase = false,
+  });
 
   final bool skipSplash;
+  final bool enableFirebase;
 
   @override
   State<ShortifyApp> createState() => _ShortifyAppState();
@@ -28,6 +46,9 @@ class _ShortifyAppState extends State<ShortifyApp> {
   void initState() {
     super.initState();
     _stage = widget.skipSplash ? _AppStage.main : _AppStage.splash;
+    if (widget.enableFirebase) {
+      unawaited(_appState.connectFirebase());
+    }
   }
 
   @override

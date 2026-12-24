@@ -239,7 +239,7 @@ class SettingsScreen extends StatelessWidget {
                                       ),
                                     ),
                                     Text(
-                                      '${state.cacheMb.toStringAsFixed(1)} MB cached',
+                                      '${state.links.length} links synced',
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         color: p.textSecondary,
@@ -319,6 +319,77 @@ class SettingsScreen extends StatelessWidget {
                           padding: const EdgeInsets.all(14),
                           child: Row(
                             children: [
+                              Icon(
+                                Icons.cloud_done_outlined,
+                                size: 21,
+                                color: state.isCloudConnected
+                                    ? const Color(0xFF16A34A)
+                                    : p.textSecondary,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      state.t(
+                                        'Firebase Cloud Sync',
+                                        'ফায়ারবেস ক্লাউড সিঙ্ক',
+                                      ),
+                                      style: TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: p.textPrimary,
+                                      ),
+                                    ),
+                                    Text(
+                                      state.isCloudConnected
+                                          ? 'Live • shortify-url-shortener'
+                                          : state.isCloudSyncing
+                                              ? 'Connecting...'
+                                              : 'Local offline mode',
+                                      style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: p.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: state.isCloudConnected
+                                      ? p.activeBg
+                                      : p.surfaceMuted,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  state.isCloudConnected
+                                      ? 'Live'
+                                      : state.isCloudSyncing
+                                          ? 'Syncing'
+                                          : 'Offline',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: state.isCloudConnected
+                                        ? p.activeText
+                                        : p.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Divider(height: 1, color: p.border),
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
                               const ShortifyLogoIcon(size: 32, radius: 9),
                               const SizedBox(width: 12),
                               Expanded(
@@ -337,7 +408,7 @@ class SettingsScreen extends StatelessWidget {
                                       ),
                                     ),
                                     Text(
-                                      'Flutter + FastAPI Edition',
+                                      'Flutter + Firebase Edition',
                                       style: TextStyle(
                                         fontSize: 12.5,
                                         color: p.textSecondary,

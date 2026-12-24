@@ -17,20 +17,14 @@ class CreateScreen extends StatefulWidget {
 }
 
 class _CreateScreenState extends State<CreateScreen> {
-  final TextEditingController _urlController = TextEditingController(
-    text: 'https://flutter.dev/docs/get-started/install',
-  );
-  final TextEditingController _titleController = TextEditingController(
-    text: 'Flutter Setup Guide',
-  );
-  final TextEditingController _aliasController = TextEditingController(
-    text: 'flutter-setup',
-  );
+  final TextEditingController _urlController = TextEditingController();
+  final TextEditingController _titleController = TextEditingController();
+  final TextEditingController _aliasController = TextEditingController();
 
   static const _expiryOptions = <Map<String, String>>[
-    {'label': '7 days (Dec 31, 2026)', 'short': '7d'},
-    {'label': '30 days (Jan 22, 2027)', 'short': '30d'},
-    {'label': '90 days (Mar 24, 2027)', 'short': '90d'},
+    {'label': '7 days', 'short': '7d'},
+    {'label': '30 days', 'short': '30d'},
+    {'label': '90 days', 'short': '90d'},
     {'label': 'Never expires', 'short': 'Never'},
   ];
 
@@ -45,13 +39,12 @@ class _CreateScreenState extends State<CreateScreen> {
   bool _isGenerating = false;
   ShortLink? _createdLink;
 
-  String _generatedShortUrl = 'shrt.fy/flutter-setup';
+  String _generatedShortUrl = '';
   String _generatedExpiryShort = '30d';
 
   @override
   void initState() {
     super.initState();
-    _liveInspection = UrlShortenerService.inspect(_urlController.text);
   }
 
   @override
@@ -145,26 +138,8 @@ class _CreateScreenState extends State<CreateScreen> {
   }
 
   void _openPreview() {
-    final target = _createdLink ??
-        ShortLink(
-          id: 'preview',
-          title: _titleController.text.trim().isEmpty
-              ? 'Preview Link'
-              : _titleController.text.trim(),
-          slug: _aliasController.text.trim().isEmpty
-              ? 'flutter-setup'
-              : _aliasController.text.trim(),
-          destinationUrl: _liveInspection?.normalizedUrl.isNotEmpty == true
-              ? _liveInspection!.normalizedUrl
-              : _urlController.text.trim(),
-          clicks: 0,
-          status: LinkStatus.active,
-          createdLabel: 'Dec 24',
-          createdFull: 'Dec 24, 2026',
-          expiresFull: 'Jan 22, 2027',
-          expiryShort: _generatedExpiryShort,
-          urlType: _liveInspection?.category ?? 'Web URL',
-        );
+    final target = _createdLink;
+    if (target == null) return;
     showRedirectPreviewSheet(context, link: target, state: widget.state);
   }
 
@@ -547,9 +522,10 @@ class _CreateScreenState extends State<CreateScreen> {
                       onClose: () => setState(() => _processSteps = const []),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  // Result Card ("Short URL Ready")
-                  AppCard(
+                  if (_createdLink != null) ...[
+                    const SizedBox(height: 14),
+                    // Result Card ("Short URL Ready") — shown only for real created links
+                    AppCard(
                     padding: const EdgeInsets.all(16),
                     borderColor: p.successBorder,
                     child: Column(
@@ -687,6 +663,7 @@ class _CreateScreenState extends State<CreateScreen> {
                       ],
                     ),
                   ),
+                  ],
                 ],
               ),
             ),
