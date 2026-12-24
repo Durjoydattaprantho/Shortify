@@ -183,6 +183,7 @@ class _LinksScreenState extends State<LinksScreen> {
                               color: p.textPrimary,
                             ),
                             style: TextStyle(
+                              fontFamily: 'Roboto',
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
                               color: p.textPrimary,

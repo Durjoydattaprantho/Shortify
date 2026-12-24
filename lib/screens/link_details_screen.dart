@@ -155,6 +155,7 @@ class LinkDetailsScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(10),
                     ),
                     textStyle: const TextStyle(
+                      fontFamily: 'Roboto',
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
@@ -284,6 +285,7 @@ class LinkDetailsScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               textStyle: const TextStyle(
+                                fontFamily: 'Roboto',
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -310,6 +312,7 @@ class LinkDetailsScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               textStyle: const TextStyle(
+                                fontFamily: 'Roboto',
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w600,
                               ),

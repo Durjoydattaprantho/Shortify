@@ -403,6 +403,7 @@ class _CreateScreenState extends State<CreateScreen> {
                                 color: p.textSecondary,
                               ),
                               style: TextStyle(
+                                fontFamily: 'Roboto',
                                 fontSize: 13.5,
                                 color: p.textPrimary,
                                 fontWeight: FontWeight.w500,
@@ -424,7 +425,13 @@ class _CreateScreenState extends State<CreateScreen> {
                                         color: p.textSecondary,
                                       ),
                                       const SizedBox(width: 9),
-                                      Text(_expiryOptions[i]['label']!),
+                                      Flexible(
+                                        child: Text(
+                                          _expiryOptions[i]['label']!,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -633,6 +640,7 @@ class _CreateScreenState extends State<CreateScreen> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                     textStyle: const TextStyle(
+                                      fontFamily: 'Roboto',
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w700,
                                     ),
@@ -772,6 +780,7 @@ class _SecondaryActionBtn extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
           ),
           textStyle: const TextStyle(
+            fontFamily: 'Roboto',
             fontSize: 13,
             fontWeight: FontWeight.w600,
           ),

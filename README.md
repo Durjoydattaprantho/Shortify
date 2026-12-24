@@ -1,17 +1,77 @@
-# url_shortener
+# Shortify — Smart URL Shortener (Flutter)
 
-A new Flutter project.
+A clean, modern **Flutter** URL shortener app featuring universal URL detection, smart bracket unwrapping, a live 5-step shortening pipeline with real HTTP redirect verification, QR Code Studio, click analytics, Light/Dark themes, and English / বাংলা localization.
+
+![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
+![Dart](https://img.shields.io/badge/Dart-3.12-0175C2?logo=dart&logoColor=white)
+![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web%20%7C%20Desktop-1B5FF0)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-16A34A?logo=githubpages&logoColor=white)](https://durjoydattaprantho.github.io/URL_shortener/)
+
+---
+
+## Live Demo
+
+**[Open Shortify Web Demo](https://durjoydattaprantho.github.io/URL_shortener/)**
+
+> Auto-deployed on every push to `main` via [`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml).
+> To activate the live URL on GitHub: open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
+
+---
+
+## UI Screenshots
+
+### Onboarding & Dashboard
+
+| Splash | Onboarding | Home | Create Short URL |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/01_splash.png" alt="Splash Screen" width="210" /> | <img src="screenshots/02_onboarding.png" alt="Onboarding Screen" width="210" /> | <img src="screenshots/03_home.png" alt="Home Dashboard" width="210" /> | <img src="screenshots/04_create.png" alt="Create Short URL" width="210" /> |
+
+### Link Management & Analytics
+
+| My Links | Link Details & QR | Analytics | Settings (Light) |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/05_links.png" alt="My Links" width="210" /> | <img src="screenshots/06_link_details.png" alt="Link Details & QR Preview" width="210" /> | <img src="screenshots/07_analytics.png" alt="Analytics Dashboard" width="210" /> | <img src="screenshots/08_settings.png" alt="Settings Light Mode" width="210" /> |
+
+### Dark Mode & Live 5-Step Shortening Process
+
+| Settings (Dark Mode) | 5-Step Bracket & Live URL Pipeline |
+| :---: | :---: |
+| <img src="screenshots/09_dark_mode.png" alt="Settings Dark Mode" width="220" /> | <img src="screenshots/10_shorten_process.png" alt="5-Step URL Shortening Process" width="260" /> |
+
+---
+
+## Features
+
+- **Universal URL Detection & Smart Bracket System**
+  - Accepts `https://`, `http://`, bare domains (`youtube.com/watch?v=...`), `www.` links, URLs pasted inside messages, `localhost`/private IPs, and custom schemes (`mailto:`, `tel:`, `sms:`, `whatsapp:`, `tg:`, `upi:`).
+  - Automatically unwraps outer wrapper pairs (`[...]`, `(...)`, `{...}`, `<...>`, quotes, `«...»`, `【...】`, `「...」`, `《...》`), nested wrappers (`([...])`), and Markdown links (`[Title](url)`).
+  - Preserves balanced inner parentheses (e.g., Wikipedia links) and safely percent-encodes inner query brackets (`[0]` → `%5B0%5D`).
+- **Live Working Short URLs**
+  - Native (Android / iOS / Windows / macOS / Linux): `TinyURL → is.gd → v.gd → clck.ru` fallback chain with real HTTP redirect verification.
+  - Web: uses CORS-enabled `clck.ru` via `dart:js_interop` Fetch API with zero extra packages.
+- **5-Step Live Process Tracker**
+  - Displays each stage live: **Extract & Unwrap Brackets → Detect URL Type → Validate & Normalize → Generate Working Short URL → Verify Redirect & Save**.
+- **Full Link Management & QR Studio**
+  - Search, sort, filter (`All` / `Active` / `Expired`), edit, delete, copy, preview QR codes, and trace redirects with live click counting.
+- **Analytics & Customization**
+  - Timeframe switcher (`7 days`, `30 days`, `90 days`, `All Time`), gradient Click Activity chart, Device Breakdown bars, Countries & Referrers.
+  - Instant **Light / Dark** theme toggle and **EN / বাংলা** language switch.
+
+---
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+```bash
+git clone https://github.com/Durjoydattaprantho/URL_shortener.git
+cd URL_shortener
+flutter pub get
+flutter run
+```
 
-A few resources to get you started if this is your first Flutter project:
+### Build & Test
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter analyze
+flutter test
+flutter build web --release --base-href "/URL_shortener/"
+```
