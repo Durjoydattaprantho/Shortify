@@ -110,10 +110,18 @@ class ShortifyLogoIcon extends StatelessWidget {
   }
 }
 
-/// Shared top header shown on Home, Create, Links, Analytics, and Settings.
+/// Shared top header:
+/// - Home page (`useFullLogo: false`): shows `Shortify_icon` on top-left + title.
+/// - All other pages (`useFullLogo: true`): shows the full `Shortify` horizontal logo.
 class ShortifyAppHeader extends StatelessWidget {
-  const ShortifyAppHeader({super.key, required this.state});
+  const ShortifyAppHeader({
+    super.key,
+    required this.state,
+    this.useFullLogo = false,
+  });
+
   final AppState state;
+  final bool useFullLogo;
 
   @override
   Widget build(BuildContext context) {
@@ -122,34 +130,44 @@ class ShortifyAppHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
       child: Row(
         children: [
-          const ShortifyLogoIcon(size: 40, radius: 11),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Shortify',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: p.textPrimary,
-                    height: 1.15,
-                    letterSpacing: -0.3,
-                  ),
-                ),
-                Text(
-                  state.t('Smart URL Shortener', 'স্মার্ট ইউআরএল শর্টেনার'),
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: p.textSecondary,
-                    height: 1.25,
-                  ),
-                ),
-              ],
+          if (useFullLogo) ...[
+            const Flexible(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ShortifyBrandLogo(height: 40),
+              ),
             ),
-          ),
+          ] else ...[
+            const ShortifyLogoIcon(size: 40, radius: 11),
+            const SizedBox(width: 11),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Shortify',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: p.textPrimary,
+                      height: 1.15,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  Text(
+                    state.t('Smart URL Shortener', 'স্মার্ট ইউআরএল শর্টেনার'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: p.textSecondary,
+                      height: 1.25,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(width: 8),
           InkWell(
             onTap: () => showShortifyToast(
               context,

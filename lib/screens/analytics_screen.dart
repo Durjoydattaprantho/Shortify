@@ -29,7 +29,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ShortifyAppHeader(state: state),
+            ShortifyAppHeader(state: state, useFullLogo: true),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(

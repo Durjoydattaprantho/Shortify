@@ -147,7 +147,7 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const ShortifyApp());
 
-    expect(find.text('Shortify'), findsOneWidget);
+    expect(find.bySemanticsLabel('Shortify'), findsOneWidget);
     expect(find.text('Long links, made short.'), findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 2300));

@@ -129,16 +129,7 @@ class LinkDetailsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                const ShortifyLogoIcon(size: 30, radius: 8),
-                const SizedBox(width: 9),
-                Text(
-                  state.t('Link Details', 'লিংকের বিস্তারিত'),
-                  style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
-                    color: p.textPrimary,
-                  ),
-                ),
+                const ShortifyBrandLogo(height: 30),
                 const Spacer(),
                 OutlinedButton.icon(
                   onPressed: () => _showEditDialog(context),
@@ -165,7 +156,17 @@ class LinkDetailsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
+            Text(
+              state.t('Link Details', 'লিংকের বিস্তারিত'),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: p.textPrimary,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 12),
             // Primary Info Card
             AppCard(
               padding: const EdgeInsets.all(16),

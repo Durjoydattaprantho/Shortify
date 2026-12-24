@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../widgets/common_widgets.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.onFinished});
@@ -47,38 +46,26 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               children: [
                 const Spacer(flex: 5),
-                Container(
-                  width: 98,
-                  height: 98,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF3D35C9).withValues(alpha: 0.45),
-                        blurRadius: 34,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: const ShortifyLogoIcon(size: 98, radius: 24),
-                ),
-                const SizedBox(height: 22),
-                const Text(
-                  'Shortify',
-                  style: TextStyle(
-                    fontSize: 34,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: -0.6,
+                // Shortify_main dark brand logo image
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 36),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 290),
+                    child: Image.asset(
+                      'assets/brand/shortify_logo_dark.png',
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                      semanticLabel: 'Shortify',
+                    ),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 10),
                 Text(
                   'Long links, made short.',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.80),
+                    color: Colors.white.withValues(alpha: 0.78),
                   ),
                 ),
                 const Spacer(flex: 5),
