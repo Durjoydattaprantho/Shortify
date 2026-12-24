@@ -103,71 +103,76 @@ class LinkDetailsScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        padding: const EdgeInsets.only(bottom: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Custom Top Bar matching Page 6
-            Row(
-              children: [
-                InkWell(
-                  onTap: state.closeLinkDetails,
-                  borderRadius: BorderRadius.circular(22),
-                  child: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: p.surface,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: p.border),
-                    ),
-                    child: Icon(
-                      Icons.arrow_back_rounded,
-                      size: 19,
-                      color: p.textPrimary,
-                    ),
+            ShortifyAppHeader(state: state),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 4),
+                  // Sub-header with back button, title & Edit button
+                  Row(
+                    children: [
+                      InkWell(
+                        onTap: state.closeLinkDetails,
+                        borderRadius: BorderRadius.circular(22),
+                        child: Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: p.border),
+                          ),
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            size: 19,
+                            color: p.textPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        state.t('Link Details', 'লিংকের বিস্তারিত'),
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: p.textPrimary,
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                      const Spacer(),
+                      OutlinedButton.icon(
+                        onPressed: () => _showEditDialog(context),
+                        icon: const Icon(Icons.edit_outlined, size: 15),
+                        label: Text(state.t('Edit', 'এডিট')),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: p.textPrimary,
+                          backgroundColor: p.surface,
+                          side: BorderSide(color: p.border),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          minimumSize: Size.zero,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          textStyle: const TextStyle(
+                            fontFamily: 'Roboto',
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 10),
-                const ShortifyBrandLogo(height: 30),
-                const Spacer(),
-                OutlinedButton.icon(
-                  onPressed: () => _showEditDialog(context),
-                  icon: const Icon(Icons.edit_outlined, size: 15),
-                  label: Text(state.t('Edit', 'এডিট')),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: p.textPrimary,
-                    backgroundColor: p.surface,
-                    side: BorderSide(color: p.border),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    minimumSize: Size.zero,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    textStyle: const TextStyle(
-                      fontFamily: 'Roboto',
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              state.t('Link Details', 'লিংকের বিস্তারিত'),
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-                color: p.textPrimary,
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Primary Info Card
+                  const SizedBox(height: 14),
+                  // Primary Info Card
             AppCard(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -453,6 +458,9 @@ class LinkDetailsScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
+              ),
+            ),
+                ],
               ),
             ),
           ],

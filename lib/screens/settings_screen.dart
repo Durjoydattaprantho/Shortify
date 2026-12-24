@@ -18,7 +18,7 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ShortifyAppHeader(state: state, useFullLogo: true),
+            ShortifyAppHeader(state: state),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Column(
