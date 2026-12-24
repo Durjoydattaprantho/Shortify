@@ -5,13 +5,13 @@ A clean, modern **Flutter** URL shortener app featuring universal URL detection,
 ![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter&logoColor=white)
 ![Dart](https://img.shields.io/badge/Dart-3.12-0175C2?logo=dart&logoColor=white)
 ![Platform](https://img.shields.io/badge/Platform-Android%20%7C%20iOS%20%7C%20Web%20%7C%20Desktop-1B5FF0)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-16A34A?logo=githubpages&logoColor=white)](https://durjoydattaprantho.github.io/URL_shortener/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-16A34A?logo=githubpages&logoColor=white)](https://durjoydattaprantho.github.io/Shortify/)
 
 ---
 
 ## Live Demo
 
-**[Open Shortify Web Demo](https://durjoydattaprantho.github.io/URL_shortener/)**
+**[Open Shortify Web Demo](https://durjoydattaprantho.github.io/Shortify/)**
 
 > Auto-deployed on every push to `main` via [`.github/workflows/deploy-web.yml`](.github/workflows/deploy-web.yml).
 > To activate the live URL on GitHub: open **Settings → Pages → Build and deployment → Source** and select **GitHub Actions**.
@@ -62,8 +62,8 @@ A clean, modern **Flutter** URL shortener app featuring universal URL detection,
 ## Getting Started
 
 ```bash
-git clone https://github.com/Durjoydattaprantho/URL_shortener.git
-cd URL_shortener
+git clone https://github.com/Durjoydattaprantho/Shortify.git
+cd Shortify
 flutter pub get
 flutter run
 ```
@@ -73,5 +73,5 @@ flutter run
 ```bash
 flutter analyze
 flutter test
-flutter build web --release --base-href "/URL_shortener/"
+flutter build web --release --base-href "/Shortify/"
 ```
