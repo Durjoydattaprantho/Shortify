@@ -326,10 +326,10 @@ class _CreateScreenState extends State<CreateScreen> {
                                 ),
                                 alignment: Alignment.center,
                                 child: Text(
-                                  'shrt.fy/',
+                                  '/s/',
                                   style: TextStyle(
                                     fontSize: 13.5,
-                                    fontWeight: FontWeight.w500,
+                                    fontWeight: FontWeight.w600,
                                     color: p.textSecondary,
                                   ),
                                 ),
@@ -452,7 +452,7 @@ class _CreateScreenState extends State<CreateScreen> {
                             contentPadding: EdgeInsets.zero,
                             dense: true,
                             title: Text(
-                              'Real live short URL (TinyURL / is.gd)',
+                              'Compact TinyURL / is.gd alias (mobile/desktop)',
                               style: TextStyle(
                                 fontSize: 13,
                                 color: p.textPrimary,

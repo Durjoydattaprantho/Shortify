@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 import '../services/url_shortener_service.dart';
 
+/// Base URL of the live Firebase-backed Shortify redirect endpoint.
+const String kShortifyRedirectBase = 'https://shortify-url-shortener.web.app/s';
+
 enum LinkStatus { active, expired }
 
 class ShortLink {
@@ -41,12 +44,13 @@ class ShortLink {
   final int createdAtMs;
 
   String get originalUrl => destinationUrl;
-  String get shortUrl => 'shrt.fy/$slug';
+  String get shortUrl => 'shortify-url-shortener.web.app/s/$slug';
   bool get isActive => status == LinkStatus.active;
   bool get hasLiveUrl => liveShortUrl != null && liveShortUrl!.isNotEmpty;
 
-  /// Canonical shortened URL stored in Firebase and shown inside the app.
-  String get bestShortUrl => hasLiveUrl ? liveShortUrl! : 'https://$shortUrl';
+  /// Canonical real working shortened URL served by Firebase Hosting `/s/<slug>`.
+  String get bestShortUrl =>
+      hasLiveUrl ? liveShortUrl! : '$kShortifyRedirectBase/$slug';
 
   /// Clean display string for the shortened URL without verbose scheme prefix.
   String get displayShortUrl =>
@@ -130,7 +134,7 @@ class ShortLink {
             rawShort.isNotEmpty &&
             !rawShort.contains('shrt.fy/'))
         ? rawShort
-        : null;
+        : '$kShortifyRedirectBase/$slug';
 
     return ShortLink(
       id: docId,

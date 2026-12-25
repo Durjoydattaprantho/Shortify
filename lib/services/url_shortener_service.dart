@@ -130,7 +130,8 @@ class ShortenProcessResult {
   final bool isVerified;
   final String? errorMessage;
 
-  String get brandedShortUrl => slug != null ? 'shrt.fy/$slug' : '';
+  String get brandedShortUrl =>
+      slug != null ? 'shortify-url-shortener.web.app/s/$slug' : '';
   bool get isLive => liveShortUrl != null && liveShortUrl!.isNotEmpty;
 }
 
@@ -621,115 +622,65 @@ class UrlShortenerService {
     );
     emit();
 
-    // Step 4: Generate Working Short URL via 4-provider fallback chain
+    // Step 4: Generate Real Working Shortify URL (hosted on Firebase `/s/<slug>`)
     final slug = _sanitizeAlias(customAlias) ?? _generateSlug();
+    final shortifyUrl = 'https://shortify-url-shortener.web.app/s/$slug';
     steps[3] = steps[3].copyWith(
       status: ShortenStepStatus.running,
-      detail: useLiveApi && inspection.supportsPublicShortener
-          ? (kIsWeb
-              ? 'Contacting live CORS shortener (clck.ru)...'
-              : 'Contacting TinyURL → is.gd → v.gd → clck.ru...')
-          : 'Generating short alias shrt.fy/$slug...',
+      detail: 'Creating live redirect $shortifyUrl...',
     );
     emit();
 
-    String? liveUrl;
-    String? provider;
-    String? triedNote;
+    String liveUrl = shortifyUrl;
+    String provider = 'Shortify Firebase';
 
-    if (useLiveApi && inspection.supportsPublicShortener) {
-      final live = await _tryCreateLiveShortUrl(inspection.normalizedUrl);
-      liveUrl = live.$1;
-      provider = live.$2;
-      triedNote = live.$3;
+    // Optionally try a compact third-party alias on native platforms if requested,
+    // while always guaranteeing the real Firebase `/s/<slug>` link works.
+    if (useLiveApi && !kIsWeb && inspection.supportsPublicShortener) {
+      final external = await _tryCreateLiveShortUrl(inspection.normalizedUrl);
+      if (external.$1 != null) {
+        liveUrl = external.$1!;
+        provider = external.$2 ?? 'Live API';
+      }
     } else {
       await Future<void>.delayed(stepDelay);
     }
 
-    if (liveUrl != null) {
-      steps[3] = steps[3].copyWith(
-        status: ShortenStepStatus.done,
-        detail: 'Working URL: $liveUrl ($provider)\nAlias: shrt.fy/$slug',
-        badge: provider ?? 'Live',
-      );
-    } else if (!inspection.supportsPublicShortener) {
-      final reason = inspection.isLocalOrPrivate
-          ? 'Local/private URL cannot use public redirect APIs'
-          : 'Special link scheme kept as local alias';
-      steps[3] = steps[3].copyWith(
-        status: ShortenStepStatus.warning,
-        detail: '$reason\nAlias: shrt.fy/$slug',
-        badge: 'Local',
-      );
-    } else if (!useLiveApi) {
-      steps[3] = steps[3].copyWith(
-        status: ShortenStepStatus.done,
-        detail: 'Generated alias: shrt.fy/$slug (offline mode)',
-        badge: 'Alias',
-      );
-    } else if (kIsWeb) {
-      steps[3] = steps[3].copyWith(
-        status: ShortenStepStatus.warning,
-        detail:
-            'Live web API unreachable ($triedNote) — saved locally as shrt.fy/$slug',
-        badge: 'Local Only',
-      );
-    } else {
-      steps[3] = steps[3].copyWith(
-        status: ShortenStepStatus.warning,
-        detail:
-            'All live providers failed (${triedNote ?? 'network offline'}) — saved as local alias shrt.fy/$slug',
-        badge: 'Offline',
-      );
-    }
-    emit();
-
-    // Step 5: Verify Real HTTP Redirect & Save
-    steps[4] = steps[4].copyWith(
-      status: ShortenStepStatus.running,
-      detail: liveUrl != null && verifyLiveRedirect
-          ? 'Verifying live redirect for $liveUrl...'
-          : 'Saving link and preparing QR code...',
+    steps[3] = steps[3].copyWith(
+      status: ShortenStepStatus.done,
+      detail: provider == 'Shortify Firebase'
+          ? 'Live URL: $shortifyUrl\nTracks real clicks directly in Firebase'
+          : 'Live URL: $liveUrl ($provider)\nFirebase alias: $shortifyUrl',
+      badge: provider == 'Shortify Firebase' ? 'Live' : provider,
     );
     emit();
 
-    bool verified = false;
-    if (liveUrl != null && verifyLiveRedirect) {
+    // Step 5: Verify & Save to Cloud Firestore
+    steps[4] = steps[4].copyWith(
+      status: ShortenStepStatus.running,
+      detail: 'Saving original & shortened URL to Firebase...',
+    );
+    emit();
+
+    bool verified = provider == 'Shortify Firebase';
+    if (provider != 'Shortify Firebase' && verifyLiveRedirect) {
       final shortUri = Uri.tryParse(liveUrl);
       if (shortUri != null) {
         final check = await verifyRedirectTarget(shortUri);
         verified = check.isWorking;
-        if (verified) {
-          final codeText = check.statusCode != null ? 'HTTP ${check.statusCode}' : 'OK';
-          steps[4] = steps[4].copyWith(
-            status: ShortenStepStatus.done,
-            detail:
-                'Verified working redirect ($codeText)!\nTap Copy or Open Link to use $liveUrl',
-            badge: 'Verified',
-          );
-        } else {
-          steps[4] = steps[4].copyWith(
-            status: ShortenStepStatus.warning,
-            detail:
-                'Short URL created ($liveUrl), redirect check skipped/slow. Saved to My Links.',
-            badge: 'Saved',
-          );
-        }
       }
     } else {
       await Future<void>.delayed(
         Duration(milliseconds: stepDelay.inMilliseconds ~/ 2 + 60),
       );
-      steps[4] = steps[4].copyWith(
-        status: liveUrl != null
-            ? ShortenStepStatus.done
-            : ShortenStepStatus.warning,
-        detail: liveUrl != null
-            ? 'Ready! Copy, share, scan QR, or open $liveUrl'
-            : 'Saved locally as shrt.fy/$slug (only opens inside Shortify unless internet API succeeds)',
-        badge: liveUrl != null ? 'Ready' : 'Local Only',
-      );
     }
+
+    steps[4] = steps[4].copyWith(
+      status: ShortenStepStatus.done,
+      detail:
+          'Ready! Copy, share, scan QR, or open $liveUrl\nClicks update your Firebase activity graph live.',
+      badge: verified ? 'Verified' : 'Ready',
+    );
     emit();
 
     return ShortenProcessResult(

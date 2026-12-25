@@ -14,6 +14,10 @@
     ],
     "rewrites": [
       {
+        "source": "/s/**",
+        "destination": "/redirect.html"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }
