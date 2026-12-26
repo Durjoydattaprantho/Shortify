@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import '../models/short_link.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -439,7 +440,7 @@ class LinkCard extends StatelessWidget {
                       if (value == 'details') {
                         onTap();
                       } else if (value == 'qr') {
-                        showQrStudioSheet(context, link.shortUrl);
+                        showQrStudioSheet(context, link.bestShortUrl);
                       } else if (value == 'delete' && onDelete != null) {
                         onDelete!();
                       }
@@ -517,12 +518,28 @@ class _SmallActionButton extends StatelessWidget {
   }
 }
 
-/// Crisp stylized QR code preview with signature blue center modules.
+/// Ensures QR codes always encode a valid full URL so phone cameras open it directly.
+String normalizeQrUrl(String raw) {
+  final trimmed = raw.trim();
+  if (trimmed.isEmpty) return 'https://shortify-url-shortener.web.app';
+  if (trimmed.startsWith('http://') ||
+      trimmed.startsWith('https://') ||
+      trimmed.startsWith('mailto:') ||
+      trimmed.startsWith('tel:') ||
+      trimmed.startsWith('sms:') ||
+      trimmed.startsWith('whatsapp:') ||
+      trimmed.startsWith('upi:')) {
+    return trimmed;
+  }
+  return 'https://$trimmed';
+}
+
+/// Real ISO/IEC 18004 scannable QR code powered by `qr_flutter`.
 class QrCodePreview extends StatelessWidget {
   const QrCodePreview({
     super.key,
     required this.data,
-    this.size = 92,
+    this.size = 104,
   });
 
   final String data;
@@ -530,110 +547,45 @@ class QrCodePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final payload = normalizeQrUrl(data);
+    final pad = (size * 0.06).clamp(6.0, 14.0);
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.1),
+      padding: EdgeInsets.all(pad),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.borderLight),
       ),
-      child: CustomPaint(
-        painter: _QrPainter(seed: data.hashCode),
+      child: QrImageView(
+        data: payload,
+        version: QrVersions.auto,
+        size: size - (pad * 2),
+        padding: EdgeInsets.zero,
+        backgroundColor: Colors.white,
+        errorCorrectionLevel: QrErrorCorrectLevel.M,
+        eyeStyle: const QrEyeStyle(
+          eyeShape: QrEyeShape.square,
+          color: Color(0xFF0F172A),
+        ),
+        dataModuleStyle: const QrDataModuleStyle(
+          dataModuleShape: QrDataModuleShape.square,
+          color: Color(0xFF0F172A),
+        ),
       ),
     );
   }
 }
 
-class _QrPainter extends CustomPainter {
-  _QrPainter({required this.seed});
-  final int seed;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const grid = 9;
-    final cell = size.width / grid;
-    final darkPaint = Paint()..color = const Color(0xFF0F172A);
-    final bluePaint = Paint()..color = AppColors.primary;
-
-    void drawFinder(int x, int y) {
-      final outer = RRect.fromRectAndRadius(
-        Rect.fromLTWH(x * cell, y * cell, cell * 3, cell * 3),
-        Radius.circular(cell * 0.45),
-      );
-      canvas.drawRRect(outer, darkPaint);
-      final innerWhite = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          (x + 0.55) * cell,
-          (y + 0.55) * cell,
-          cell * 1.9,
-          cell * 1.9,
-        ),
-        Radius.circular(cell * 0.25),
-      );
-      canvas.drawRRect(innerWhite, Paint()..color = Colors.white);
-      final centerDot = RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          (x + 1.0) * cell,
-          (y + 1.0) * cell,
-          cell * 1.0,
-          cell * 1.0,
-        ),
-        Radius.circular(cell * 0.15),
-      );
-      canvas.drawRRect(centerDot, darkPaint);
-    }
-
-    drawFinder(0, 0);
-    drawFinder(6, 0);
-    drawFinder(0, 6);
-
-    // Deterministic module dots including signature blue accents.
-    const pattern = <List<int>>[
-      [4, 0, 1],
-      [4, 2, 0],
-      [4, 4, 1],
-      [3, 4, 0],
-      [5, 4, 1],
-      [6, 4, 0],
-      [8, 4, 0],
-      [4, 5, 1],
-      [6, 5, 1],
-      [4, 6, 0],
-      [5, 7, 1],
-      [7, 6, 0],
-      [8, 6, 0],
-      [6, 8, 0],
-      [8, 8, 0],
-      [0, 4, 0],
-      [2, 4, 0],
-      [4, 8, 0],
-    ];
-
-    for (final dot in pattern) {
-      final isBlue = dot[2] == 1;
-      final rx = dot[0] * cell + cell * 0.1;
-      final ry = dot[1] * cell + cell * 0.1;
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(rx, ry, cell * 0.8, cell * 0.8),
-          Radius.circular(cell * 0.18),
-        ),
-        isBlue ? bluePaint : darkPaint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _QrPainter oldDelegate) =>
-      oldDelegate.seed != seed;
-}
-
 void showQrStudioSheet(BuildContext context, String shortUrl) {
   final p = AppPalette.of(context);
+  final fullUrl = normalizeQrUrl(shortUrl);
+  final displayUrl = fullUrl.replaceFirst(RegExp(r'^https?://'), '');
+
   showModalBottomSheet<void>(
     context: context,
+    isScrollControlled: true,
     backgroundColor: p.surface,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -653,8 +605,8 @@ void showQrStudioSheet(BuildContext context, String shortUrl) {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(height: 18),
-              const ShortifyLogoIcon(size: 44, radius: 12),
+              const SizedBox(height: 16),
+              const ShortifyLogoIcon(size: 42, radius: 12),
               const SizedBox(height: 10),
               Text(
                 'QR Studio',
@@ -666,28 +618,32 @@ void showQrStudioSheet(BuildContext context, String shortUrl) {
               ),
               const SizedBox(height: 4),
               Text(
-                shortUrl,
+                displayUrl,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 13.5,
                   fontWeight: FontWeight.w600,
                   color: AppColors.primary,
                 ),
               ),
-              const SizedBox(height: 20),
-              QrCodePreview(data: shortUrl, size: 190),
+              const SizedBox(height: 18),
+              QrCodePreview(data: fullUrl, size: 224),
               const SizedBox(height: 14),
               Text(
-                'Scan this code to open the destination link',
+                'Scan with any camera or QR scanner to open this link',
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: p.textSecondary),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 18),
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        copyTextWithToast(context, 'https://$shortUrl');
+                        copyTextWithToast(context, fullUrl);
                       },
                       icon: const Icon(Icons.copy_rounded, size: 18),
                       label: const Text('Copy URL'),
@@ -706,13 +662,14 @@ void showQrStudioSheet(BuildContext context, String shortUrl) {
                     child: ElevatedButton.icon(
                       onPressed: () {
                         Navigator.pop(ctx);
-                        showShortifyToast(
+                        copyTextWithToast(
                           context,
-                          'QR code PNG saved to device',
+                          fullUrl,
+                          label: 'Copied scannable link: $fullUrl',
                         );
                       },
-                      icon: const Icon(Icons.download_rounded, size: 18),
-                      label: const Text('Download'),
+                      icon: const Icon(Icons.qr_code_scanner_rounded, size: 18),
+                      label: const Text('Share Link'),
                       style: ElevatedButton.styleFrom(
                         minimumSize: const Size.fromHeight(46),
                         backgroundColor: AppColors.primary,

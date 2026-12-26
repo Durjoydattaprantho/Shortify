@@ -362,7 +362,7 @@ class LinkDetailsScreen extends StatelessWidget {
                         const SizedBox(height: 10),
                         InkWell(
                           onTap: () =>
-                              showQrStudioSheet(context, link.shortUrl),
+                              showQrStudioSheet(context, link.bestShortUrl),
                           child: const Text(
                             'Open QR Studio',
                             style: TextStyle(
@@ -377,8 +377,8 @@ class LinkDetailsScreen extends StatelessWidget {
                   ),
                   const SizedBox(width: 12),
                   GestureDetector(
-                    onTap: () => showQrStudioSheet(context, link.shortUrl),
-                    child: QrCodePreview(data: link.shortUrl, size: 96),
+                    onTap: () => showQrStudioSheet(context, link.bestShortUrl),
+                    child: QrCodePreview(data: link.bestShortUrl, size: 112),
                   ),
                 ],
               ),

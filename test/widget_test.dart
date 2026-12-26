@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_shortener/main.dart';
 import 'package:url_shortener/models/short_link.dart';
 import 'package:url_shortener/services/url_shortener_service.dart';
 import 'package:url_shortener/state/app_state.dart';
+import 'package:url_shortener/widgets/common_widgets.dart';
 
 void main() {
   group('UrlShortenerService bracket system & URL parsing', () {
@@ -153,6 +155,30 @@ void main() {
       expect(liveSnap.topLinks.first.label, 'tinyurl.com/flutter');
       state.dispose();
     });
+  });
+
+  testWidgets('QrCodePreview renders a real scannable QrImageView',
+      (WidgetTester tester) async {
+    expect(
+      normalizeQrUrl('shortify-url-shortener.web.app/s/v73fm4'),
+      'https://shortify-url-shortener.web.app/s/v73fm4',
+    );
+    expect(
+      normalizeQrUrl('https://shortify-url-shortener.web.app/s/v73fm4'),
+      'https://shortify-url-shortener.web.app/s/v73fm4',
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: QrCodePreview(
+            data: 'https://shortify-url-shortener.web.app/s/v73fm4',
+            size: 200,
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(QrImageView), findsOneWidget);
   });
 
   testWidgets('Shortify renders clean empty state and live workflow',

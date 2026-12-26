@@ -322,7 +322,10 @@ class _QrIllustration extends StatelessWidget {
         borderRadius: BorderRadius.circular(26),
         border: Border.all(color: palette.border),
       ),
-      child: const QrCodePreview(data: 'shortify-onboarding', size: 128),
+      child: const QrCodePreview(
+        data: 'https://shortify-url-shortener.web.app',
+        size: 136,
+      ),
     );
   }
 }
